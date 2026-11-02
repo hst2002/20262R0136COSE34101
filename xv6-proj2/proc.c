@@ -20,6 +20,20 @@ extern void trapret(void);
 
 static void wakeup1(void *chan);
 
+// TODO: ready queue---------------
+
+
+// TODO: queue 선언 (linked list : node & first_node_pointer)
+
+// TODO: queue insert
+
+// TODO: queue pop(제일 앞 뽑기)
+
+// TODO: queue delete(강제 제거)
+
+
+// -------------------------------
+
 void
 pinit(void)
 {
@@ -117,6 +131,7 @@ found:
 
 //PAGEBREAK: 32
 // Set up first user process.
+// TODO: RUNNABLE process를 ready queue에 추가
 void
 userinit(void)
 {
@@ -179,6 +194,8 @@ growproc(int n)
 // Create a new process copying p as the parent.
 // Sets up stack to return as if from system call.
 // Caller must set state of returned proc to RUNNABLE.
+// TODO: fork 시 자식 프로세스의 proirity 설정
+// TODO: 자식 프로세스를 ready queue에 추가
 int
 fork(void)
 {
@@ -321,6 +338,7 @@ wait(void)
 //  - swtch to start running that process
 //  - eventually that process transfers control
 //      via swtch back to the scheduler.
+// TODO: ready queue에서 다음 process 가져오기
 void
 scheduler(void)
 {
@@ -384,6 +402,7 @@ sched(void)
 }
 
 // Give up the CPU for one scheduling round.
+// TODO: RUNNABLE ready queue 추가
 void
 yield(void)
 {
@@ -456,6 +475,7 @@ sleep(void *chan, struct spinlock *lk)
 //PAGEBREAK!
 // Wake up all processes sleeping on chan.
 // The ptable lock must be held.
+// TODO: RUNNABLE 변환 후 ready queue 추가
 static void
 wakeup1(void *chan)
 {
@@ -478,6 +498,7 @@ wakeup(void *chan)
 // Kill the process with the given pid.
 // Process won't exit until it returns
 // to user space (see trap in trap.c).
+// TODO: RUNNABLE state ready queue에 추가
 int
 kill(int pid)
 {
@@ -535,6 +556,9 @@ procdump(void)
   }
 }
 
+
+// TODO: priority 변경 시, ready queue 재정렬
+// TODO: priority에 인해 프로세스가 변해야 할 때만 스케쥴러 호출
 int
 setnice(int pid, int nice)
 {
