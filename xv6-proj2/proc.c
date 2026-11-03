@@ -68,10 +68,12 @@ void rq_insert(proc *p){
   if(p->priority < rq.nodes[cur_node].p->priority){
     rq.head = new_node;
     rq.nodes[new_node].next_index = cur_node;
+    return;
   }else if(p->priority == rq.nodes[cur_node].p->priority){
     if(p->pid > rq.nodes[cur_node].p->pid){
       rq.head = new_node;
       rq.nodes[new_node].next_index = cur_node;
+      return;
     }
   }
 
@@ -82,12 +84,12 @@ void rq_insert(proc *p){
     if(p->priority < rq.nodes[cur_node].p->priority){
       rq.nodes[new_node].next_index = cur_node;
       rq.nodes[prev_node].next_index = new_node;
-      break;
+      return;
     }else if(p->priority == rq.nodes[cur_node].p->priority){
       if(p->pid > rq.nodes[cur_node].p->pid){
         rq.nodes[new_node].next_index = cur_node;
         rq.nodes[prev_node].next_index = new_node;
-        break;
+        return;
       }
     }
     prev_node = cur_node;
@@ -97,6 +99,7 @@ void rq_insert(proc *p){
   if(i == rq.size){
     rq.nodes[cur_node].next_index = new_node;
   }
+  return;
 }
 
 // TODO: queue pop(제일 앞 뽑기)
@@ -135,6 +138,7 @@ void rq_delete(int pid){
     prev_node = cur_node;
     cur_node = rq.nodes[cur_node].next_index;
   }
+  return;
 }
 
 // -------------------------------
@@ -272,6 +276,9 @@ userinit(void)
 
   p->state = RUNNABLE;
 
+  rq_init();
+  rq_insert(p);
+
   release(&ptable.lock);
 }
 
@@ -339,6 +346,9 @@ fork(void)
   acquire(&ptable.lock);
 
   np->state = RUNNABLE;
+  np->priority = (curproc->priority >= 15) ? curproc->priority / 2 : curproc->priority + 1;
+  rq_insert(np);
+  if(p->priority < curproc->priority || (p->priority == curproc->priority && p->pid > curproc->pid)) sched();
 
   release(&ptable.lock);
 
@@ -457,6 +467,19 @@ scheduler(void)
 
     // Loop over process table looking for process to run.
     acquire(&ptable.lock);
+
+    p = rq_pop();
+
+    c->proc = p;
+    switchuvm(p);
+    p->state = RUNNING;
+
+    swtch(&(c->scheduler), p->context);
+    switchkvm();
+
+    c->proc = 0;
+
+    /*
     for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
       if(p->state != RUNNABLE)
         continue;
@@ -475,6 +498,7 @@ scheduler(void)
       // It should have changed its p->state before coming back.
       c->proc = 0;
     }
+    */
     release(&ptable.lock);
 
   }
@@ -513,6 +537,7 @@ yield(void)
 {
   acquire(&ptable.lock);  //DOC: yieldlock
   myproc()->state = RUNNABLE;
+  rq_insert(myproc());
   sched();
   release(&ptable.lock);
 }
@@ -587,8 +612,11 @@ wakeup1(void *chan)
   struct proc *p;
 
   for(p = ptable.proc; p < &ptable.proc[NPROC]; p++)
-    if(p->state == SLEEPING && p->chan == chan)
+    if(p->state == SLEEPING && p->chan == chan){
       p->state = RUNNABLE;
+      rq_insert(p);
+    }
+    
 }
 
 // Wake up all processes sleeping on chan.
@@ -614,8 +642,10 @@ kill(int pid)
     if(p->pid == pid){
       p->killed = 1;
       // Wake process from sleep if necessary.
-      if(p->state == SLEEPING)
+      if(p->state == SLEEPING){
         p->state = RUNNABLE;
+        rq_insert(p);
+      }
       release(&ptable.lock);
       return 0;
     }
@@ -675,6 +705,12 @@ setnice(int pid, int nice)
   for( p = ptable.proc; p < &ptable.proc[NPROC]; p++){
     if(p->pid==pid){
       p->priority = nice;
+      if(p->state == RUNNABLE){
+        rq_delete(pid);
+        rq_insert(p);
+        struct proc *curproc = myproc();
+        if(p->priority < curproc->priority || (p->priority == curproc->priority && p->pid > curproc->pid)) sched();
+      }
       release(&ptable.lock);
       return 0;
     }
