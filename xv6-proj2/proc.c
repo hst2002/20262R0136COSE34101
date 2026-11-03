@@ -24,13 +24,118 @@ static void wakeup1(void *chan);
 
 
 // TODO: queue 선언 (linked list : node & first_node_pointer)
+struct rq_node {
+  struct proc *p;
+  int next_index;
+  int is_empty;
+};
+
+struct ready_queue {
+  struct rq_node nodes[NPROC];
+  int head;
+  int size;
+};
+
+static struct ready_queue rq;
+
+void rq_init(){
+  for(int i = 0 ; i < NPROC ; i++){
+    rq.nodes[i].is_empty = 1;
+  }
+  rq.head = 0;
+  rq.size = 0;
+}
 
 // TODO: queue insert
+void rq_insert(proc *p){
+  if(p->state != RUNNABLE) return;
+  int i = 0;
+  int cur_node = rq.head; // 참조를 위한 nodes의 index
+  int prev_node;
+  int new_node; //새 p에 대한 nodes의 index
+  struct proc *rq_proc = rq.nodes[cur_node].p;
+
+  for(i = 0 ; i < NPROC ; i++){
+    if(rq.nodes[i].is_empty) {
+      new_node = i;
+      rq.nodes[i].p = p;
+      rq.nodes[i].is_empty = 0;
+      rq.size++;
+      break;
+    }
+  }
+
+  if(p->priority < rq.nodes[cur_node].p->priority){
+    rq.head = new_node;
+    rq.nodes[new_node].next_index = cur_node;
+  }else if(p->priority == rq.nodes[cur_node].p->priority){
+    if(p->pid > rq.nodes[cur_node].p->pid){
+      rq.head = new_node;
+      rq.nodes[new_node].next_index = cur_node;
+    }
+  }
+
+  prev_node = cur_node;
+  cur_node = rq.nodes[cur_node].next_index;
+
+  for(i = 1 ; i < rq.size ; i++){
+    if(p->priority < rq.nodes[cur_node].p->priority){
+      rq.nodes[new_node].next_index = cur_node;
+      rq.nodes[prev_node].next_index = new_node;
+      break;
+    }else if(p->priority == rq.nodes[cur_node].p->priority){
+      if(p->pid > rq.nodes[cur_node].p->pid){
+        rq.nodes[new_node].next_index = cur_node;
+        rq.nodes[prev_node].next_index = new_node;
+        break;
+      }
+    }
+    prev_node = cur_node;
+    cur_node = rq.nodes[cur_node].next_index;
+  }
+
+  if(i == rq.size){
+    rq.nodes[cur_node].next_index = new_node;
+  }
+}
 
 // TODO: queue pop(제일 앞 뽑기)
+struct proc*
+rq_pop(){
+  struct proc *p = rq.nodes[rq.head].p;
+  rq.nodes[rq.head].is_empty = 1;
+  rq.size--;
+  rq.head = rq.nodes[rq.head].next_index;
+  return p;
+}
 
 // TODO: queue delete(강제 제거)
+void rq_delete(int pid){
+  int i = 0;
+  int cur_node = rq.head;
+  int prev_node;
 
+  if(rq.nodes[cur_node].p->pid == pid){
+    rq.nodes[cur_node].is_empty = 1;
+    rq.size--;
+    rq.head = rq.nodes[cur_node].next_index;
+    return;
+  }
+
+  prev_node = cur_node;
+  cur_node = rq.nodes[cur_node].next_index;
+
+  for(i = 1 ; i < rq.size ; i++){
+    if(rq.nodes[cur_node].p->pid == pid){
+      rq.nodes[cur_node].is_empty = 1;
+      rq.size--;
+      rq.nodes[prev_node].next_index = rq.nodes[cur_node].next_index;
+      return;
+    }
+    prev_node = cur_node;
+    cur_node = rq.nodes[cur_node].next_index;
+  }
+}
 
 // -------------------------------
 
