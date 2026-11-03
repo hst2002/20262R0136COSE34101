@@ -63,7 +63,6 @@ void rq_insert(struct proc *p){
       rq.nodes[i].is_empty = 0;
       rq.nodes[i].next_index = -1;
       rq.size++;
-      cprintf("[i] Inserted %d size : %d\n", i, rq.size);
       break;
     }
   }
@@ -119,7 +118,6 @@ rq_pop(){
   struct proc *p = rq.nodes[rq.head].p;
   
   rq.size--;
-  cprintf("[i] popped %d size: %d\n", rq.head, rq.size);
   rq.head = rq.nodes[rq.head].next_index;
   rq.nodes[tmp].is_empty = 1;
   rq.nodes[tmp].p = 0;
@@ -161,10 +159,6 @@ void rq_delete(int pid){
     cur_node = rq.nodes[cur_node].next_index;
   }
   return;
-}
-
-void rq_test(void){
-  cprintf("%d\n", rq.size);
 }
 
 // -------------------------------
@@ -345,7 +339,6 @@ fork(void)
   if((np = allocproc()) == 0){
     return -1;
   }
-  cprintf("fork\n");
   // Copy process state from proc.
   if((np->pgdir = copyuvm(curproc->pgdir, curproc->sz)) == 0){
     kfree(np->kstack);
@@ -495,8 +488,7 @@ scheduler(void)
     // Enable interrupts on this processor.
     sti();
 
-    /*
-    cprintf("scheduling\n");
+    
     if(rq.size == 0) continue;
     // Loop over process table looking for process to run.
     acquire(&ptable.lock);
@@ -510,8 +502,8 @@ scheduler(void)
     switchkvm();
 
     c->proc = 0;
-    */
-
+    
+/*
     acquire(&ptable.lock);
     for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
       if(p->state != RUNNABLE)
@@ -531,7 +523,7 @@ scheduler(void)
       // It should have changed its p->state before coming back.
       c->proc = 0;
     }
-    
+    */
     release(&ptable.lock);
 
   }
@@ -570,7 +562,6 @@ yield(void)
 {
   acquire(&ptable.lock);  //DOC: yieldlock
   myproc()->state = RUNNABLE;
-  cprintf("yield\n");
   rq_insert(myproc());
   sched();
   release(&ptable.lock);
@@ -603,7 +594,6 @@ void
 sleep(void *chan, struct spinlock *lk)
 {
   struct proc *p = myproc();
-  cprintf("sleep\n");
   if(p == 0)
     panic("sleep");
 
@@ -644,11 +634,9 @@ static void
 wakeup1(void *chan)
 {
   struct proc *p;
-  cprintf("wakeup1\n");
   for(p = ptable.proc; p < &ptable.proc[NPROC]; p++)
     if(p->state == SLEEPING && p->chan == chan){
       p->state = RUNNABLE;
-      cprintf("wakeup1 queue insert\n");
       rq_insert(p);
     }
     
