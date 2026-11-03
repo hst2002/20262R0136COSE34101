@@ -47,13 +47,12 @@ void rq_init(){
 }
 
 // TODO: queue insert
-void rq_insert(proc *p){
+void rq_insert(struct proc *p){
   if(p->state != RUNNABLE) return;
   int i = 0;
   int cur_node = rq.head; // 참조를 위한 nodes의 index
   int prev_node;
-  int new_node; //새 p에 대한 nodes의 index
-  struct proc *rq_proc = rq.nodes[cur_node].p;
+  int new_node = -1; //새 p에 대한 nodes의 index
 
   for(i = 0 ; i < NPROC ; i++){
     if(rq.nodes[i].is_empty) {
@@ -64,6 +63,8 @@ void rq_insert(proc *p){
       break;
     }
   }
+
+  if(new_node == -1) return;
 
   if(p->priority < rq.nodes[cur_node].p->priority){
     rq.head = new_node;
@@ -348,7 +349,10 @@ fork(void)
   np->state = RUNNABLE;
   np->priority = (curproc->priority >= 15) ? curproc->priority / 2 : curproc->priority + 1;
   rq_insert(np);
-  if(p->priority < curproc->priority || (p->priority == curproc->priority && p->pid > curproc->pid)) sched();
+  if(np->priority < curproc->priority || (np->priority == curproc->priority && np->pid > curproc->pid)){
+    curproc->state = RUNNABLE;
+    sched();
+  }
 
   release(&ptable.lock);
 
@@ -709,7 +713,11 @@ setnice(int pid, int nice)
         rq_delete(pid);
         rq_insert(p);
         struct proc *curproc = myproc();
-        if(p->priority < curproc->priority || (p->priority == curproc->priority && p->pid > curproc->pid)) sched();
+        if(p->priority < curproc->priority || (p->priority == curproc->priority && p->pid > curproc->pid)){
+          curproc->state = RUNNABLE;
+          rq_insert(p);
+          sched();
+        }
       }
       release(&ptable.lock);
       return 0;
