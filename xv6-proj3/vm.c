@@ -272,7 +272,7 @@ deallocuvm(pde_t *pgdir, uint oldsz, uint newsz)
       if(pa == 0)
         panic("kfree");
       dec_refcount(pa);
-      if(get_refcount == 0){
+      if(get_refcount(pa) == 0){
         char *v = P2V(pa);
         kfree(v);
       }
