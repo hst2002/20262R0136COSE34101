@@ -312,6 +312,7 @@ clearpteu(pde_t *pgdir, char *uva)
 
 // Given a parent process's page table, create a copy
 // of it for a child.
+// TODO : read-only로 child도 parent와 같은 page 참조
 pde_t*
 copyuvm(pde_t *pgdir, uint sz)
 {
@@ -323,6 +324,9 @@ copyuvm(pde_t *pgdir, uint sz)
   if((d = setupkvm()) == 0)
     return 0;
   for(i = 0; i < sz; i += PGSIZE){
+    //TODO: child도 같은 page 참조
+    //TODO: page write 권한 해제
+    //TODO: page refcount 조정
     if((pte = walkpgdir(pgdir, (void *) i, 0)) == 0)
       panic("copyuvm: pte should exist");
     if(!(*pte & PTE_P))
@@ -385,6 +389,7 @@ copyout(pde_t *pgdir, uint va, void *p, uint len)
   return 0;
 }
 
+//TODO: page_fault handler 구현
 void
 page_fault(void)
 {
@@ -393,7 +398,8 @@ page_fault(void)
     panic("Invalid access");
     return;
   }
-  
+  //TODO: page fault가 일어난 va의 pte 찾기
+  //TODO: refcount 값을 가져와서 복사하거나 그대로 두고 write 권한 부여
   return;
 }
 

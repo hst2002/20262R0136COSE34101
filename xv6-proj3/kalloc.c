@@ -113,6 +113,7 @@ freemem(void)
   return pmem.num_free_pages;
 }
 
+//TODO: refcount(해당 페이지에 몇 개의 프로세스가 참조하고 있는지) control
 uint
 get_refcount(uint pa)
 {
