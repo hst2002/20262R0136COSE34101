@@ -117,18 +117,19 @@ freemem(void)
 uint
 get_refcount(uint pa)
 {
-  return 0;
+  return refcount[pa >> PGSHIFT];
 }
 
 void
 inc_refcount(uint pa)
 {
-  
+  refcount[pa >> PGSHIFT]++;
   return;
 }
 
 void  
 dec_refcount(uint pa)
 {
+  refcount[pa >> PGSHIFT]--;
   return;
 }
