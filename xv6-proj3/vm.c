@@ -244,6 +244,7 @@ allocuvm(pde_t *pgdir, uint oldsz, uint newsz)
       kfree(mem);
       return 0;
     }
+    inc_refcount(V2P(mem));
   }
   return newsz;
 }
@@ -270,8 +271,11 @@ deallocuvm(pde_t *pgdir, uint oldsz, uint newsz)
       pa = PTE_ADDR(*pte);
       if(pa == 0)
         panic("kfree");
-      char *v = P2V(pa);
-      kfree(v);
+      dec_refcount(pa);
+      if(get_refcount == 0){
+        char *v = P2V(pa);
+        kfree(v);
+      }
       *pte = 0;
     }
   }
@@ -340,7 +344,7 @@ copyuvm(pde_t *pgdir, uint sz)
     }
 
     inc_refcount(pa);
-    lcr3(V2P(pgdir));
+    
 
     /*if((mem = kalloc()) == 0)
       goto bad;
@@ -350,6 +354,7 @@ copyuvm(pde_t *pgdir, uint sz)
       goto bad;
     }*/
   }
+  lcr3(V2P(pgdir));
   return d;
 
 bad:
@@ -412,7 +417,10 @@ page_fault(void)
   //TODO: page fault가 일어난 va의 pte 찾기
   //TODO: refcount 값을 가져와서 복사하거나 그대로 두고 write 권한 부여
   struct proc *curproc = myproc();
-  pte = walkpgdir(curproc->pgdir, (char*)va, 0);
+  if((pte = walkpgdir(curproc->pgdir, (void *) va, 0)) == 0)
+    panic("page fault: pte should exist");
+  if(!(*pte & PTE_P))
+    panic("page fault: page not present");
   pa = PTE_ADDR(*pte);
   flags = PTE_FLAGS(*pte);
   flags = flags | PTE_W;
@@ -423,10 +431,7 @@ page_fault(void)
       return;
     }
     memmove(mem, (char*)P2V(pa), PGSIZE);
-    if(mappages(curproc->pgdir, (void*)va, PGSIZE, V2P(mem), flags) < 0) {
-      panic("page fault: mappages error!");
-      return;
-    }
+    *pte = V2P(mem) | flags;
     dec_refcount(pa);
     inc_refcount(V2P(mem));
   }
@@ -435,6 +440,7 @@ page_fault(void)
   }
 
   lcr3(V2P(curproc->pgdir));
+  
   return;
 }
 
