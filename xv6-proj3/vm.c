@@ -340,7 +340,9 @@ copyuvm(pde_t *pgdir, uint sz)
       goto bad;
     }
 
-    //TODO: inc_refcount()
+    inc_refcount(pa);
+
+    lcr3(V2P(pgdir));
 
     /*if((mem = kalloc()) == 0)
       goto bad;
@@ -403,12 +405,38 @@ void
 page_fault(void)
 {
   uint va = rcr2();
+  pte_t *pte;
+  uint pa, flags;
   if(va < 0) {
     panic("Invalid access");
     return;
   }
   //TODO: page fault가 일어난 va의 pte 찾기
   //TODO: refcount 값을 가져와서 복사하거나 그대로 두고 write 권한 부여
+  struct proc *curproc = myproc();
+  pte = walkpgdir(curproc->pgdir, (char*)va, 0);
+  pa = PTE_ADDR(*pte);
+  flags = PTE_FLAGS(*pte);
+  flags = flags | PTE_W;
+  if(get_refcount(pa) > 1) {
+    char *mem;
+    if((mem = kallock()) == 0){
+      panic("page fault: memalloc faild!");
+      return;
+    }
+    memmove(mem, (char*)P2V(pa), PGSIZE);
+    if(mappages(curproc->pgdir, (void*)va, PGSIZE, V2P(mem), flags) < 0) {
+      panic("page fault: mappages error!");
+      return;
+    }
+    dec_refcount(pa);
+    inc_refcount(V2P(mem));
+  }
+  else if(get_refcount(pa) == 1){
+    pte = pa 
+  }
+
+  lcr3(V2P(pgdir));
   return;
 }
 
