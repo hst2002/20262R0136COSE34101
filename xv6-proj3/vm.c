@@ -319,7 +319,6 @@ copyuvm(pde_t *pgdir, uint sz)
   pde_t *d;
   pte_t *pte;
   uint pa, i, flags;
-  char *mem;
 
   if((d = setupkvm()) == 0)
     return 0;
@@ -341,7 +340,6 @@ copyuvm(pde_t *pgdir, uint sz)
     }
 
     inc_refcount(pa);
-
     lcr3(V2P(pgdir));
 
     /*if((mem = kalloc()) == 0)
@@ -420,7 +418,7 @@ page_fault(void)
   flags = flags | PTE_W;
   if(get_refcount(pa) > 1) {
     char *mem;
-    if((mem = kallock()) == 0){
+    if((mem = kalloc()) == 0){
       panic("page fault: memalloc faild!");
       return;
     }
@@ -433,10 +431,10 @@ page_fault(void)
     inc_refcount(V2P(mem));
   }
   else if(get_refcount(pa) == 1){
-    pte = pa 
+    *pte = pa | flags;
   }
 
-  lcr3(V2P(pgdir));
+  lcr3(V2P(curproc->pgdir));
   return;
 }
 
