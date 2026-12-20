@@ -369,6 +369,9 @@ iunlockput(struct inode *ip)
 
 // Return the disk block address of the nth block in inode ip.
 // If there is no such block, bmap allocates one.
+
+//TODO: NDOUBLEINDIRECT 분기 만들기
+//TODO: doubly indirect pointer가 가리키는 data address block 반환
 static uint
 bmap(struct inode *ip, uint bn)
 {
@@ -404,6 +407,9 @@ bmap(struct inode *ip, uint bn)
 // to it (no directory entries referring to it)
 // and has no in-memory reference to it (is
 // not an open file or current directory).
+
+//TODO: NDOUBLEINDIRECT 분기 만들기
+//TODO: doubly indirect pointer가 가리키는 data address block free
 static void
 itrunc(struct inode *ip)
 {
