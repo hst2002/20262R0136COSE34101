@@ -466,7 +466,7 @@ itrunc(struct inode *ip)
         a2 = (uint*)bp2->data;
         for(j = 0; j < NINDIRECT; j++){
           if(a2[j])
-            bfree(a2[j]);
+            bfree(ip->dev, a2[j]);
         }
         brelse(bp2);
         bfree(ip->dev, a[i]);
